@@ -1,7 +1,7 @@
 from rest_framework import generics, status
 from .serializer import *
 from django.contrib.auth.models import User
-from rest_fremework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 from .models import *
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
@@ -89,7 +89,7 @@ class MessageListCreateView(generics.ListCreateAPIView):
             return conversation
     
 
-class MessageRetrieveDestroyView(generics.RetrieveDistroyAPIView):
+class MessageRetrieveDestroyView(generics.RetrieveDestroyAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = MessageSerializer
 
