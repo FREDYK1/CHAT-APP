@@ -89,7 +89,7 @@ class MessageListCreateView(generics.ListCreateAPIView):
             return conversation
     
 
-class MessageRetrieveDistroyView(generics.RetrieveDistroyAPIView):
+class MessageRetrieveDestroyView(generics.RetrieveDistroyAPIView):
     permission_classes = [IsAuthenticated]
     serializer_class = MessageSerializer
 
