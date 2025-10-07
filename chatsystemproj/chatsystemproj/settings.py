@@ -38,7 +38,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'chatapp',
+    'chatsystemproj.chatapp',
     'rest_framework',
     'corsheaders',
     'rest_framework_simplejwt', 
@@ -81,7 +81,7 @@ CHANNEL_LAYERS = {
         'BACKEND': 'channels_redis.core.RedisChannelLayer',
         'CONFIG': {
             'hosts': [('127.0.0.1', 6379)],
-        }
+        },
     }
 }
 

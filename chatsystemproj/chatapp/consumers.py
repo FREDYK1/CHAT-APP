@@ -1,21 +1,18 @@
 from urllib.parse import parse_qs
 from asgiref.sync import sync_to_async
 from channels.generic.websocket import AsyncWebsocketConsumer
-from django.contrib.auth import get_user_model
 import json
 import jwt
 from django.conf import settings
-from .models import Conversation, Message
 from .serializer import UserListSerializer
 
-
-User = get_user_model()
 
 class ChatConsumer(AsyncWebsocketConsumer):
     """
     WebSocket consumer for handling chat messages and user presence.
     """
     async def connect(self):
+        # Import models only inside the method
         query_string = self.scope['query_string'].decode('utf-8')
         params = parse_qs(query_string)
         token = params.get('token', [None])[0]
@@ -158,6 +155,8 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     @sync_to_async
     def get_user(self, user_id):
+        from django.contrib.auth import get_user_model
+        User = get_user_model()
         return User.objects.get(id=user_id)
 
     @sync_to_async
@@ -165,19 +164,20 @@ class ChatConsumer(AsyncWebsocketConsumer):
         return UserListSerializer(user).data
 
     @sync_to_async
-    async def get_conversation(self, conversation_id):
+    def get_conversation(self, conversation_id):
+        from .models import Conversation
         try:
-            return await Conversation.objects.get(id=conversation_id)
+            return Conversation.objects.get(id=conversation_id)
         except Conversation.DoesNotExist:
             print(f"Conversation with id {conversation_id} does not exist.")
             return None
 
     @sync_to_async
     def save_message(self, conversation, sender, content):
+        from .models import Message
         message = Message.objects.create(
             conversation=conversation,
             sender=sender,
             content=content
         )
         return message
-

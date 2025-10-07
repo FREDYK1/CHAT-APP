@@ -10,11 +10,11 @@ https://docs.djangoproject.com/en/5.2/howto/deployment/asgi/
 import os
 from channels.auth import AuthMiddlewareStack
 from channels.routing import ProtocolTypeRouter, URLRouter
-from chatapp.routing import websocket_urlpatterns
 from django.core.asgi import get_asgi_application
 
-
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'chatsystemproj.settings')
+
+from chatsystemproj.chatapp.routing import websocket_urlpatterns
 
 application = ProtocolTypeRouter({
     'http': get_asgi_application(),
