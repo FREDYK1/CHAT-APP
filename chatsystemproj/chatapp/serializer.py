@@ -1,33 +1,29 @@
 from rest_framework import serializers
+from django.contrib.auth import get_user_model
+
+# Use get_user_model to support custom user models
+User = get_user_model()
+
+from .models import Conversation, Message
 
 class UserSerializer(serializers.ModelSerializer):
     class Meta:
-        @property
-        def model(self):
-            from django.contrib.auth.models import User
-            return User
+        model = User
         fields = ('id', 'username', 'password')
 
     def create(self, validated_data):
-        from django.contrib.auth.models import User
         return User.objects.create_user(**validated_data)
 
 class UserListSerializer(serializers.ModelSerializer):
     class Meta:
-        @property
-        def model(self):
-            from django.contrib.auth.models import User
-            return User
+        model = User
         fields = ('id', 'username')
 
 class ConversationSerializer(serializers.ModelSerializer):
     participants = UserListSerializer(many=True, read_only=True)
 
     class Meta:
-        @property
-        def model(self):
-            from .models import Conversation
-            return Conversation
+        model = Conversation
         fields = ('id', 'participants', 'created_at')
 
     def to_representation(self, instance):
@@ -39,20 +35,13 @@ class MessageSerializer(serializers.ModelSerializer):
     participants = serializers.SerializerMethodField()
 
     class Meta:
-        @property
-        def model(self):
-            from .models import Message
-            return Message
+        model = Message
         fields = ('id', 'conversation', 'sender', 'content', 'timestamp', 'participants')
 
     def get_participants(self, obj):
-        from django.contrib.auth.models import User
         return UserListSerializer(obj.conversation.participants.all(), many=True).data
 
 class CreateMessageSerializer(serializers.ModelSerializer):
     class Meta:
-        @property
-        def model(self):
-            from .models import Message
-            return Message
+        model = Message
         fields = ('conversation', 'content')

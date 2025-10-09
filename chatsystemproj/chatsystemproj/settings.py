@@ -38,7 +38,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'chatsystemproj.chatapp',
+    # reference the app config for the local app
+    'chatapp.apps.ChatappConfig',
     'rest_framework',
     'corsheaders',
     'rest_framework_simplejwt', 

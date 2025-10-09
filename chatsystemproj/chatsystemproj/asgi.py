@@ -14,10 +14,14 @@ from django.core.asgi import get_asgi_application
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'chatsystemproj.settings')
 
-from chatsystemproj.chatapp.routing import websocket_urlpatterns
+# Importing app routing modules before Django setup can trigger AppRegistryNotReady
+# so first create the ASGI application (which calls django.setup), then import routing.
+application = get_asgi_application()
+
+# now import websocket_urlpatterns from the local app
+from chatapp.routing import websocket_urlpatterns
 
 application = ProtocolTypeRouter({
-    'http': get_asgi_application(),
-    'websocket': AuthMiddlewareStack(URLRouter(
-        websocket_urlpatterns)),
+    'http': application,
+    'websocket': AuthMiddlewareStack(URLRouter(websocket_urlpatterns)),
 })
