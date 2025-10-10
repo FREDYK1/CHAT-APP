@@ -1,12 +1,15 @@
 from rest_framework import generics, status
 from .serializer import *
-from django.contrib.auth.models import User
+from django.contrib.auth import get_user_model
 from rest_framework.permissions import IsAuthenticated
-from .models import *
+from .models import Conversation, Message
 from rest_framework.response import Response
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import PermissionDenied
+from django.db.models import Count
 
+# Use the project's user model
+User = get_user_model()
 
 class CreateUserView(generics.CreateAPIView):
     queryset = User.objects.all()
@@ -22,7 +25,8 @@ class ConversationListCreateView(generics.ListCreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return (Conversation.objects.filter(paticipants=self.request.user).prefetch_related('participants'))
+        # list conversations where the request user is a participant
+        return Conversation.objects.filter(participants=self.request.user).prefetch_related('participants')
 
     def create(self, request, *args, **kwargs):
         participants_data = request.data.get('participants', [])
@@ -43,17 +47,23 @@ class ConversationListCreateView(generics.ListCreateAPIView):
                 {'error': 'A conversation need exactly two participants.'},
                 status=status.HTTP_400_BAD_REQUEST
             )
-        
-        existing_conversation = Conversation.objects.filter(participants__id=participants_data[0]
-                                                            ).filter(participants_id=participants_data[1]
-                                                                     ).distint()
-        
+        # Check if a conversation already exists for these two participants.
+        # Use related lookups (participants__id) and ensure the conversation has exactly two participants.
+        existing_conversation = (
+            Conversation.objects
+            .filter(participants__id=participants_data[0])
+            .filter(participants__id=participants_data[1])
+            .annotate(num_participants=Count('participants'))
+            .filter(num_participants=2)
+            .distinct()
+        )
+
         if existing_conversation.exists():
             return Response(
                 {'error': 'A conversation already exists between these participants'},
                 status=status.HTTP_400_BAD_REQUEST
-                )
-        
+            )
+
         conversation = Conversation.objects.create()
         conversation.participants.set(users)
 
@@ -83,11 +93,12 @@ class MessageListCreateView(generics.ListCreateAPIView):
 
 
     def get_conversation(self, conversation_id):
-            conversation = get_object_or_404(Conversation, id=conversation.id)
-            if self.request.user not in conversation.participants.all():
-                raise PermissionDenied("You are not a participant of this conversation.")
-            return conversation
-    
+        # fetch the conversation by the provided id and ensure the requester is a participant
+        conversation = get_object_or_404(Conversation, id=conversation_id)
+        if self.request.user not in conversation.participants.all():
+            raise PermissionDenied("You are not a participant of this conversation.")
+        return conversation
+
 
 class MessageRetrieveDestroyView(generics.RetrieveDestroyAPIView):
     permission_classes = [IsAuthenticated]

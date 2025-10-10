@@ -28,12 +28,22 @@ const Conversation = ({ conversationId, currentUserId, onBack }) => {
 
         if (messages.length > 0) {
           const participants = messages[0]?.participants || [];
-          const chatPartner = participants.find((user) => user.id !== currentUserId);
+          // Coerce both sides to string to avoid type mismatch (number vs string)
+          const chatPartner = participants.find(
+            (user) => String(user.id) !== String(currentUserId)
+          );
 
           if (chatPartner) {
             setChatPartner(chatPartner);
           } else {
-            console.error("No valid chat partner found");
+            // If we couldn't find the other participant on the first message,
+            // try to find any participant that isn't the current user.
+            const fallback = participants.find((user) => String(user.id) !== String(currentUserId));
+            if (fallback) {
+              setChatPartner(fallback);
+            } else {
+              console.error("No valid chat partner found");
+            }
           }
         }
       } catch (error) {
@@ -64,7 +74,7 @@ const Conversation = ({ conversationId, currentUserId, onBack }) => {
           const { message, user, timestamp } = data;
           setMessages((prevMessages) => [
             ...prevMessages,
-            { sender: user, content: message, timestamp },
+            { id: message?.id ?? `${Date.now()}`, sender: user, content: message, timestamp },
           ]);
           setTypingUser(null);
         } else if (data.type === "typing") {
@@ -74,10 +84,9 @@ const Conversation = ({ conversationId, currentUserId, onBack }) => {
             clearTimeout(typingTimeoutRef.current);
           }
 
-          // Only show typing indicator if the current user is the receiver
-          if (receiver === currentUserId && user.id !== currentUserId) {
+          // Coerce ids to string to avoid type mismatches
+          if (String(receiver) === String(currentUserId) && String(user.id) !== String(currentUserId)) {
             setTypingUser(user);
-            // Set new timeout and store the reference
             typingTimeoutRef.current = setTimeout(() => {
               setTypingUser(null);
               typingTimeoutRef.current = null;
@@ -85,11 +94,18 @@ const Conversation = ({ conversationId, currentUserId, onBack }) => {
           }
         } else if (data.type === "online_status") {
           if (data.status === "online") {
-            setOnlineUsers((prev) => [...prev, ...data.online_users]);
+            // merge and deduplicate online users by id
+            setOnlineUsers((prev) => {
+              const combined = [...prev, ...(data.online_users || [])];
+              const map = new Map();
+              combined.forEach((u) => {
+                map.set(String(u.id), u);
+              });
+              return Array.from(map.values());
+            });
           } else if (data.status === "offline") {
-            setOnlineUsers((prev) =>
-              prev.filter((user) => !data.online_users.some((u) => u.id === user.id))
-            );
+            const offlineIds = new Set((data.online_users || []).map((u) => String(u.id)));
+            setOnlineUsers((prev) => prev.filter((user) => !offlineIds.has(String(user.id))));
           }
         }
       } catch (error) {
@@ -203,7 +219,7 @@ const Conversation = ({ conversationId, currentUserId, onBack }) => {
             const isSentByCurrentUser = message.sender?.id === currentUserId;
 
             return (
-              <div key={index} className={`message-wrapper ${isSentByCurrentUser ? "sent" : "received"}`}>
+              <div key={message.id ?? index} className={`message-wrapper ${isSentByCurrentUser ? "sent" : "received"}`}>
                 {!isSentByCurrentUser && (
                   <span className="message-username">
                     {message.sender?.username || "Unknown"}
@@ -254,3 +270,4 @@ const Conversation = ({ conversationId, currentUserId, onBack }) => {
 };
 
 export default Conversation;
+
